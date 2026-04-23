@@ -1,0 +1,145 @@
+C51 COMPILER V9.52.0.0   FLASH                                                             11/24/2025 19:33:15 PAGE 1   
+
+
+C51 COMPILER V9.52.0.0, COMPILATION OF MODULE FLASH
+OBJECT MODULE PLACED IN .\Objects\flash.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE flash.c BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\flash.lst) TABS(2) OB
+                    -JECT(.\Objects\flash.obj)
+
+line level    source
+
+   1          #include "flash.h"
+   2          #include "eeprom.h"
+   3          
+   4          /**
+   5            * flash存储地址
+   6            */
+   7          #define FLASH_SAVE_ADDR 0x2000
+   8          
+   9          /**
+  10            * Flash数据存储数量
+  11            */
+  12          #define FLASH_DATA_STORAGE_COUNT 21
+  13          
+  14          /**
+  15            * Flash运行时存储缓冲
+  16            */
+  17          unsigned char idata flashRuntimeBuffer[FLASH_DATA_STORAGE_COUNT] = {0,};
+  18          
+  19          /**
+  20            * @brief 存储数据(地址第一个位置为是否写入过数据检测)(私有)
+  21            * @retval void
+  22            */
+  23          void Private_Flash_SaveValue(void)
+  24          {
+  25   1          unsigned char idata i; // 定义变量
+  26   1          
+  27   1          IapEraseSector(FLASH_SAVE_ADDR);  // 擦除扇区
+  28   1          IapProgramByte(FLASH_SAVE_ADDR, 0x12);  // 保存状态值
+  29   1          
+  30   1          // 循环写入
+  31   1          for(i= 0; i < FLASH_DATA_STORAGE_COUNT; i++)
+  32   1          {
+  33   2              // 第一个存储的是状态值所以这里加1
+  34   2              IapProgramByte(FLASH_SAVE_ADDR + i + 1, flashRuntimeBuffer[i]);  // 保存数据高八位
+  35   2          }
+  36   1      }
+  37          
+  38          /**
+  39            * @brief 读取数据(私有)
+  40            * @retval unsigned char 0读取成功 1未写入过
+  41            */
+  42          unsigned char Private_Flash_ReadValue(void)
+  43          {
+  44   1          unsigned char idata i; // 定义变量
+  45   1          unsigned char idata saveStateValue = IapReadByte(FLASH_SAVE_ADDR); // 取状态值
+  46   1          if(saveStateValue == 0x12) // 有写入
+  47   1          {
+  48   2              // 循环读取
+  49   2              for(i= 0; i < FLASH_DATA_STORAGE_COUNT; i++)
+  50   2              {
+  51   3                  flashRuntimeBuffer[i] = IapReadByte(FLASH_SAVE_ADDR + i + 1);
+  52   3              }
+  53   2              return 0;
+  54   2          }
+C51 COMPILER V9.52.0.0   FLASH                                                             11/24/2025 19:33:15 PAGE 2   
+
+  55   1          else // 未写入过
+  56   1          {
+  57   2              return 1;
+  58   2          }
+  59   1      }
+  60          
+  61          /**
+  62            * @brief 初始化
+  63            * @retval unsigned char 0读取成功 1未写入过
+  64            */
+  65          unsigned char Flash_Init(void)
+  66          {
+  67   1          return Private_Flash_ReadValue();
+  68   1      }
+  69          
+  70          /**
+  71            * @brief 存储数据(地址第一个位置为是否写入过数据检测)
+  72            * @param  num 存储第几个数据 0 - FLASH_DATA_STORAGE_COUNT
+  73            * @param  value 值
+  74            * @retval void
+  75            */
+  76          void Flash_SaveUnsignedCharValue(unsigned char num, unsigned char value)
+  77          {
+  78   1          // 更新值
+  79   1          flashRuntimeBuffer[num] = value;
+  80   1          // 存储
+  81   1          Private_Flash_SaveValue();
+  82   1      }
+  83          
+  84          /**
+  85            * @brief 存储整型数据 注意下标一次会占两个
+  86            * @param  num 存储第几个数据 0 - FLASH_DATA_STORAGE_COUNT
+  87            * @param  value 值
+  88            * @retval void
+  89            */
+  90          void Flash_SaveUnsignedIntValue(unsigned char num, unsigned int value)
+  91          {
+  92   1          // 更新值
+  93   1          flashRuntimeBuffer[num] = value >> 8;
+  94   1          flashRuntimeBuffer[num + 1] = value & 0xFF;
+  95   1          // 存储
+  96   1          Private_Flash_SaveValue();
+  97   1      }
+  98          
+  99          /**
+ 100            * @brief 读取无符号字符型数据
+ 101            * @param  num 存储第几个数据 0 - FLASH_DATA_STORAGE_COUNT
+ 102            * @retval unsigned char 值
+ 103            */
+ 104          unsigned char Flash_ReadUnsignedCharValue(unsigned char num)
+ 105          {
+ 106   1          return flashRuntimeBuffer[num];
+ 107   1      }
+ 108          
+ 109          /**
+ 110            * @brief 读取无符号整型数据
+ 111            * @param  num 存储第几个数据 0 - FLASH_DATA_STORAGE_COUNT
+ 112            * @retval unsigned int 值
+ 113            */
+ 114          unsigned int Flash_ReadUnsignedIntValue(unsigned char num)
+ 115          {
+ 116   1          return flashRuntimeBuffer[num] * 256 + flashRuntimeBuffer[num + 1];
+C51 COMPILER V9.52.0.0   FLASH                                                             11/24/2025 19:33:15 PAGE 3   
+
+ 117   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    169    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =     21       3
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

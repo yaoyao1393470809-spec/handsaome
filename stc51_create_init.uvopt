@@ -1,0 +1,218 @@
+#include "reg51.h"
+#include "stdio.h"
+#include <stdlib.h>
+#include "delay.h"
+#include "ADC0832.h"
+#include "flash.h"
+#include "gpio_output.h"
+#include "key.h"
+#include "lcd1602.h"
+#include "beep.h"
+
+// 显示buffer
+unsigned char showBuffer[20];
+
+unsigned char adSdValue = 0; // 湿度值
+unsigned char adSdValueArray[3] = {0};
+    
+unsigned int setHumidityUp = 70; // 设置湿度上限
+unsigned int setHumidityDown = 20; // 设置湿度下限
+
+unsigned char controlMode = 0; // 控制模式
+unsigned char sbState = 0; // 水泵状态
+
+void Close()
+{
+    Beep_Control(1); // 关闭报警
+    GpioOutput_NumberControl(0, 1); // 关闭水泵
+    sbState = 0; // 水泵关
+}
+
+// 主函数
+void main(void)
+{
+    unsigned char sbWarnFlag = 0; // 警告标志
+    unsigned char timerValue = 254;
+    unsigned char setFlag = 0; // 设置标志
+    unsigned char setIndex = 0; // 设置位置
+    unsigned char showFlag = 1; // 显示标志 
+    
+    lcd1602_init(); // LCD1602初始化
+    
+    if(Flash_Init() == 0) // 检测是否存储过
+    {
+        setHumidityUp = Flash_ReadUnsignedIntValue(0);
+        setHumidityDown = Flash_ReadUnsignedIntValue(2);
+        controlMode = Flash_ReadUnsignedCharValue(4);
+    }
+    else
+    {
+        Flash_SaveUnsignedIntValue(0, setHumidityUp);
+        Flash_SaveUnsignedIntValue(2, setHumidityDown);
+        Flash_SaveUnsignedCharValue(4, controlMode);
+    }
+    
+
+		
+    while(1)
+    {
+        if(setFlag) // 设置
+        {
+            unsigned char key = Key_Scan(1);
+            int addNum = 0; // 记录增加还是减小
+            if(key == 2) // 加按键
+            {
+                addNum = 1; // 增加
+            }
+            else if(key == 3) // 减按键
+            {
+                addNum = -1; // 减小
+            }
+            else if(key == 1) // 设置键
+            {
+                if(++setIndex > 1)
+                {
+                    setFlag = 0; // 设置标志为假
+                    timerValue = 254;
+                }
+                while(Key_Scan(1)); // 等待所有按钮松开
+            }
+            else if(key == 4) // 退出按键
+            {
+                setFlag = 0; // 设置标志为假
+                timerValue = 254;
+                while(Key_Scan(1)); // 等待所有按钮松开
+            }
+            
+            if(setIndex == 0) // 设置湿度
+            {
+                setHumidityUp += addNum;
+                if(setHumidityUp > 99)
+                {
+                    setHumidityUp = 99;
+                }
+                else if(setHumidityUp < 1)
+                {
+                    setHumidityUp = 1;
+                } 
+                lcd1602_show_string(0, 0, (unsigned char*)" Set HumidityUp ");
+                sprintf(showBuffer, "      %02d%%       ", setHumidityUp);
+                if(addNum != 0)
+                {
+                    Flash_SaveUnsignedIntValue(0, setHumidityUp);
+                } 
+            }
+            else
+            {
+                setHumidityDown += addNum;
+                if(setHumidityDown > 99)
+                {
+                    setHumidityDown = 99;
+                }
+                else if(setHumidityDown < 1)
+                {
+                    setHumidityDown = 1;
+                } 
+                lcd1602_show_string(0, 0, (unsigned char*)"Set HumidityDown");
+                sprintf(showBuffer, "      %02d%%       ", setHumidityDown);
+                if(addNum != 0)
+                {
+                    Flash_SaveUnsignedIntValue(2, setHumidityDown);
+                } 
+            }
+            lcd1602_show_string(0, 1, showBuffer);
+        }
+        else // 运行
+        {
+            unsigned char key = Key_Scan(0);
+            if(controlMode == 1 && key == 1) // 自动模式且设置按钮
+            {
+                setFlag = 1; // 设置标志为真
+                setIndex = 0;
+                Close(); 
+                sbWarnFlag = 0; // 警告标志为假   
+                while(Key_Scan(1)); // 等待所有按钮松开 
+                continue; // 是设置就不向下运行
+            }
+            else if(key == 4) // 模式切换
+            {
+                Close();
+                controlMode = !controlMode; // 取反模式
+                Flash_SaveUnsignedCharValue(4, controlMode);
+                timerValue = 254;
+            }
+               
+            if(++timerValue > 60) // 显示
+            {
+                timerValue = 0;
+                if(sbWarnFlag) // 处于警告 取反显示
+                {
+                    showFlag = !showFlag; 
+                }
+                adSdValueArray[0] = adSdValueArray[1];
+                adSdValueArray[1] = adSdValueArray[2];
+                adSdValueArray[2] = Get_CHx_AD_Value(0); // 读取湿度值 
+                adSdValueArray[2] = (255 - adSdValueArray[2]) / 256.0 * 100;
+                
+                if(abs(adSdValueArray[0] - adSdValueArray[1]) <= 5 && abs(adSdValueArray[1] - adSdValueArray[2]) <= 5)
+                {
+                    adSdValue = adSdValueArray[2];
+                }
+                
+                sprintf(showBuffer, "ZD Humidity:%02d%% ", (int)adSdValue);
+                if(controlMode == 0) // 手动模式
+                {
+                    showBuffer[0] = 'S';
+                }
+                if(controlMode && sbState && showFlag == 0) // 不显示
+                {
+                    showBuffer[12] = ' ';
+                    showBuffer[13] = ' ';
+                    showBuffer[14] = ' ';
+                }  
+                lcd1602_show_string(0, 0, showBuffer);                
+                sprintf(showBuffer, "MH:%02d%%    ML:%02d%%", setHumidityUp, setHumidityDown);
+                lcd1602_show_string(0, 1, showBuffer);
+            }
+            
+            if(controlMode == 0) // 手动模式
+            {
+                sbWarnFlag = 0; // 警告标志为假   
+                if(key == 2) // 
+                {
+                    sbState = !sbState;
+                    GpioOutput_ToggleControl(0); // 切换水泵状态
+                    timerValue = 254;
+                }
+            }
+            else // 自动模式
+            {
+                // 检测湿度
+                if(adSdValue < setHumidityDown) // 湿度小于设置湿度 开启水泵
+                {
+                    sbState = 1; // 水泵开
+                    GpioOutput_NumberControl(0, 0); // 开启水泵
+                    sbWarnFlag = 1; // 警告标志为真
+                }
+                else if(adSdValue > setHumidityUp) // 湿度大于设置湿度 关闭水泵
+                {
+                    sbState = 0; // 水泵关
+                    GpioOutput_NumberControl(0, 1); // 关闭水泵
+                    sbWarnFlag = 0; // 警告标志为假
+                }
+            }
+        }
+        
+        // 警告判断
+        if(sbWarnFlag)
+        {
+            Beep_GapControl();
+        }
+        else
+        {
+            Beep_Control(1);
+        }
+        Delay_Ms(10);
+    }
+}
+

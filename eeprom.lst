@@ -1,0 +1,46 @@
+C51 COMPILER V9.52.0.0   DELAY                                                             11/24/2025 19:33:15 PAGE 1   
+
+
+C51 COMPILER V9.52.0.0, COMPILATION OF MODULE DELAY
+OBJECT MODULE PLACED IN .\Objects\delay.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE delay.c BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\delay.lst) TABS(2) OB
+                    -JECT(.\Objects\delay.obj)
+
+line level    source
+
+   1          #include "delay.h"
+   2          
+   3          
+   4          // 系统时钟 单位M 
+   5          #define FOSC 1
+   6          
+   7          
+   8          // 软件延时微秒
+   9          void Delay_Us(unsigned int us)
+  10          {
+  11   1          us *= FOSC;
+  12   1          while(us--); // 循环递减
+  13   1      }
+  14          
+  15          // 软件延时毫秒
+  16          void Delay_Ms(unsigned int ms)
+  17          {
+  18   1          unsigned int j; // 声明变量
+  19   1          for(; ms; ms--) // 循环延时
+  20   1              for(j = 0; j < 110 * FOSC; j++);
+  21   1      }
+  22          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     44    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

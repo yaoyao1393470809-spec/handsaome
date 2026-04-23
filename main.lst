@@ -1,0 +1,331 @@
+C51 COMPILER V9.52.0.0   LCD1602                                                           11/24/2025 19:33:16 PAGE 1   
+
+
+C51 COMPILER V9.52.0.0, COMPILATION OF MODULE LCD1602
+OBJECT MODULE PLACED IN .\Objects\lcd1602.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE lcd1602.c BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\lcd1602.lst) TABS(2
+                    -) OBJECT(.\Objects\lcd1602.obj)
+
+line level    source
+
+   1          #include "lcd1602.h"
+   2          
+   3          // 间隙时间
+   4          #define GAP_TIME 5
+   5          
+   6          /**************************************************
+   7          函数：delay_ms()
+   8          
+   9          描述：
+  10              延迟x毫秒
+  11          /**************************************************/
+  12          static void delay_ms(unsigned char x)
+  13          {
+  14   1          unsigned char i, j;
+  15   1          i = 0;
+  16   1          for(i=0; i<x; i++)
+  17   1          {
+  18   2             j = 250;
+  19   2             while(--j);
+  20   2             j = 250;
+  21   2             while(--j);
+  22   2          }
+  23   1      }
+  24          
+  25          /*******************************************************************************
+  26          * 函 数 名       : lcd1602_write_cmd
+  27          * 函数功能     : LCD1602写命令
+  28          * 输    入       : cmd：指令
+  29          * 输    出       : 无
+  30          *******************************************************************************/
+  31          #if (LCD1602_4OR8_DATA_INTERFACE==0)//8位LCD
+  32          void lcd1602_write_cmd(unsigned char cmd)
+  33          {
+  34   1        LCD1602_RS=0;//选择命令
+  35   1        LCD1602_RW=0;//选择写
+  36   1        LCD1602_E=0;
+  37   1        LCD1602_DATAPORT=cmd;//准备命令
+  38   1        delay_ms(1);
+  39   1        LCD1602_E=1;//使能脚E先上升沿写入
+  40   1        delay_ms(1);
+  41   1        LCD1602_E=0;//使能脚E后负跳变完成写入 
+  42   1      }
+  43          #else //4位LCD
+              void lcd1602_write_cmd(unsigned char cmd)
+              {
+                LCD1602_RS=0;//选择命令
+                LCD1602_RW=0;//选择写
+                LCD1602_E=0;
+                LCD1602_DATAPORT=cmd;//准备命令
+                delay_ms(1);
+                LCD1602_E=1;//使能脚E先上升沿写入
+                delay_ms(1);
+                LCD1602_E=0;//使能脚E后负跳变完成写入
+                
+C51 COMPILER V9.52.0.0   LCD1602                                                           11/24/2025 19:33:16 PAGE 2   
+
+                LCD1602_DATAPORT=cmd<<4;//准备命令
+                delay_ms(1);
+                LCD1602_E=1;//使能脚E先上升沿写入
+                delay_ms(1);
+                LCD1602_E=0;//使能脚E后负跳变完成写入 
+              }
+              #endif
+  62          
+  63          /*******************************************************************************
+  64          * 函 数 名       : lcd1602_write_data
+  65          * 函数功能     : LCD1602写数据
+  66          * 输    入       : dat：数据
+  67          * 输    出       : 无
+  68          *******************************************************************************/
+  69          #if (LCD1602_4OR8_DATA_INTERFACE==0)//8位LCD
+  70          void lcd1602_write_data(unsigned char dat) 
+  71          {
+  72   1        LCD1602_RS=1;//选择数据
+  73   1        LCD1602_RW=0;//选择写
+  74   1        LCD1602_E=0;
+  75   1        LCD1602_DATAPORT=dat;//准备数据
+  76   1        delay_ms(1);
+  77   1        LCD1602_E=1;//使能脚E先上升沿写入
+  78   1        delay_ms(1);
+  79   1        LCD1602_E=0;//使能脚E后负跳变完成写入   
+  80   1      }
+  81          #else
+              void lcd1602_write_data(unsigned char dat) 
+              {
+                LCD1602_RS=1;//选择数据
+                LCD1602_RW=0;//选择写
+                LCD1602_E=0;
+                LCD1602_DATAPORT=dat;//准备数据
+                delay_ms(1);
+                LCD1602_E=1;//使能脚E先上升沿写入
+                delay_ms(1);
+                LCD1602_E=0;//使能脚E后负跳变完成写入
+                
+                LCD1602_DATAPORT=dat<<4;//准备数据
+                delay_ms(1);
+                LCD1602_E=1;//使能脚E先上升沿写入
+                delay_ms(1);
+                LCD1602_E=0;//使能脚E后负跳变完成写入   
+              }
+              #endif
+ 100          
+ 101          /*******************************************************************************
+ 102          * 函 数 名       : lcd1602_init
+ 103          * 函数功能     : LCD1602初始化
+ 104          * 输    入       : 无
+ 105          * 输    出       : 无
+ 106          *******************************************************************************/
+ 107          #if (LCD1602_4OR8_DATA_INTERFACE==0)//8位LCD
+ 108          void lcd1602_init(void)
+ 109          {
+ 110   1        lcd1602_write_cmd(0x38);//数据总线8位，显示2行，5*7点阵/字符
+ 111   1        lcd1602_write_cmd(0x0c);//显示功能开，无光标，光标闪烁
+ 112   1        lcd1602_write_cmd(0x06);//写入新数据后光标右移，显示屏不移动
+ 113   1        lcd1602_write_cmd(0x01);//清屏  
+ 114   1          lcd1602_user_char(); // 写入自定义字符
+ 115   1      }
+ 116          #else
+C51 COMPILER V9.52.0.0   LCD1602                                                           11/24/2025 19:33:16 PAGE 3   
+
+              void lcd1602_init(void)
+              {
+                lcd1602_write_cmd(0x28);//数据总线4位，显示2行，5*7点阵/字符
+                lcd1602_write_cmd(0x0c);//显示功能开，无光标，光标闪烁
+                lcd1602_write_cmd(0x06);//写入新数据后光标右移，显示屏不移动
+                lcd1602_write_cmd(0x01);//清屏  
+                  lcd1602_user_char(); // 写入自定义字符
+              }
+              #endif
+ 126          
+ 127          /*******************************************************************************
+ 128          * 函 数 名       : lcd1602_clear
+ 129          * 函数功能     : LCD1602清屏
+ 130          * 输    入       : 无
+ 131          * 输    出       : 无
+ 132          *******************************************************************************/
+ 133          void lcd1602_clear(void)
+ 134          {
+ 135   1        lcd1602_write_cmd(0x01);  
+ 136   1      }
+ 137          
+ 138          /*******************************************************************************
+ 139          * 函 数 名       : lcd1602_show_char
+ 140          * 函数功能     : LCD1602显示字符
+ 141          * 输    入       : x,y：显示坐标，x=0~15，y=0~1;
+ 142                     chr：显示字符
+ 143          * 输    出       : 无
+ 144          *******************************************************************************/
+ 145          void lcd1602_show_char(unsigned char x,unsigned char y,unsigned char chr) 
+ 146          {     
+ 147   1          if (y == 0) 
+ 148   1          {     
+ 149   2              lcd1602_write_cmd(0x80 + x); //第一行显示地址设置     
+ 150   2          }    
+ 151   1          else 
+ 152   1          {     
+ 153   2              lcd1602_write_cmd(0xC0 + x); //第二行显示地址设置     
+ 154   2          }        
+ 155   1          lcd1602_write_data(chr); //显示内容 
+ 156   1      }
+ 157          
+ 158          /*******************************************************************************
+ 159          * 函 数 名       : lcd1602_user_char
+ 160          * 函数功能     : LCD1602写入自定义字符
+ 161          * 输    入       : 
+ 162                     
+ 163          * 输    出       : 无
+ 164          *******************************************************************************/
+ 165          
+ 166          void lcd1602_user_char(void)
+ 167          {
+ 168   1          //第一个自定义字符
+ 169   1          lcd1602_write_cmd(0x40); //"01 000 000"  第1行地址 (D7D6为地址设定命令形式D5D4D3为字符存放位置(0--7)
+             -，D2D1D0为字符行地址(0--7)）
+ 170   1          lcd1602_write_data(0x00); //"XXX 11111" 第1行数据（D7D6D5为XXX，表示为任意数(一般用000），D4D3D2D1D0为
+             -字符行数据(1-点亮，0-熄灭）
+ 171   1          lcd1602_write_cmd(0x41); //"01 000 001"  第2行地址
+ 172   1          lcd1602_write_data(0x04); //"XXX 10001" 第2行数据
+ 173   1          lcd1602_write_cmd(0x42); //"01 000 010"  第3行地址
+ 174   1          lcd1602_write_data(0x0e); //"XXX 10101" 第3行数据
+ 175   1          lcd1602_write_cmd(0x43); //"01 000 011"  第4行地址
+ 176   1          lcd1602_write_data(0x0e); //"XXX 10001" 第4行数据
+C51 COMPILER V9.52.0.0   LCD1602                                                           11/24/2025 19:33:16 PAGE 4   
+
+ 177   1          lcd1602_write_cmd(0x44); //"01 000 100"  第5行地址
+ 178   1          lcd1602_write_data(0x0e); //"XXX 11111" 第5行数据
+ 179   1          lcd1602_write_cmd(0x45); //"01 000 101"  第6行地址
+ 180   1          lcd1602_write_data(0x1f); //"XXX 01010" 第6行数据
+ 181   1          lcd1602_write_cmd(0x46); //"01 000 110"  第7行地址
+ 182   1          lcd1602_write_data(0x04); //"XXX 11111" 第7行数据
+ 183   1          lcd1602_write_cmd(0x47); //"01 000 111"  第8行地址
+ 184   1          lcd1602_write_data(0x00); //"XXX 00000" 第8行数据 
+ 185   1          //第二个自定义字符
+ 186   1      
+ 187   1          lcd1602_write_cmd(0x48); //"01 001 000"  第1行地址  
+ 188   1          lcd1602_write_data(0x03); //"XXX 00001" 第1行数据 
+ 189   1          lcd1602_write_cmd(0x49); //"01 001 001"  第2行地址
+ 190   1          lcd1602_write_data(0x03); //"XXX 11011" 第2行数据
+ 191   1          lcd1602_write_cmd(0x4a); //"01 001 010"  第3行地址
+ 192   1          lcd1602_write_data(0x00); //"XXX 11101" 第3行数据
+ 193   1          lcd1602_write_cmd(0x4b); //"01 001 011"  第4行地址
+ 194   1          lcd1602_write_data(0x00); //"XXX 11001" 第4行数据
+ 195   1          lcd1602_write_cmd(0x4c); //"01 001 100"  第5行地址
+ 196   1          lcd1602_write_data(0x00); //"XXX 11101" 第5行数据
+ 197   1          lcd1602_write_cmd(0x4d); //"01 001 101"  第6行地址
+ 198   1          lcd1602_write_data(0x00); //"XXX 11011" 第6行数据
+ 199   1          lcd1602_write_cmd(0x4e); //"01 001 110"  第7行地址
+ 200   1          lcd1602_write_data(0x00); //"XXX 00001" 第7行数据
+ 201   1          lcd1602_write_cmd(0x4f); //"01 001 111"  第8行地址
+ 202   1          lcd1602_write_data(0x00); //"XXX 00000" 第8行数据 
+ 203   1      }
+ 204          
+ 205          /*******************************************************************************
+ 206          * 函 数 名       : lcd1602_show_string
+ 207          * 函数功能     : LCD1602显示字符
+ 208          * 输    入       : x,y：显示坐标，x=0~15，y=0~1;
+ 209                     str：显示字符串
+ 210          * 输    出       : 无
+ 211          *******************************************************************************/
+ 212          void lcd1602_show_string(unsigned char x,unsigned char y,unsigned char *str)
+ 213          {
+ 214   1        unsigned char i=0;
+ 215   1      
+ 216   1        if(y>1||x>15)return;//行列参数不对则强制退出
+ 217   1      
+ 218   1        if(y<1) //第1行显示
+ 219   1        { 
+ 220   2          while(*str!='\0')//字符串是以'\0'结尾，只要前面有内容就显示
+ 221   2          {
+ 222   3            if(i<16-x)//如果字符长度超过第一行显示范围，则在第二行继续显示
+ 223   3            {
+ 224   4              lcd1602_write_cmd(0x80+i+x); //第一行显示地址设置 
+ 225   4            }
+ 226   3            else
+ 227   3            {
+ 228   4              lcd1602_write_cmd(0x40+0x80+i+x-16);//第二行显示地址设置  
+ 229   4            }
+ 230   3            lcd1602_write_data(*str); //显示内容
+ 231   3            str++;//指针递增
+ 232   3            i++;  
+ 233   3          } 
+ 234   2        }
+ 235   1        else  //第2行显示
+ 236   1        {
+ 237   2          while(*str!='\0')
+ 238   2          {
+C51 COMPILER V9.52.0.0   LCD1602                                                           11/24/2025 19:33:16 PAGE 5   
+
+ 239   3            if(i<16-x) //如果字符长度超过第二行显示范围，则在第一行继续显示
+ 240   3            {
+ 241   4              lcd1602_write_cmd(0x80+0x40+i+x); 
+ 242   4            }
+ 243   3            else
+ 244   3            {
+ 245   4              lcd1602_write_cmd(0x80+i+x-16); 
+ 246   4            }
+ 247   3            lcd1602_write_data(*str);
+ 248   3            str++;
+ 249   3            i++;  
+ 250   3          } 
+ 251   2        }       
+ 252   1      }
+ 253          
+ 254          unsigned char flickerStart;
+ 255          unsigned char flickerEnd;
+ 256          unsigned char flickerY;
+ 257          
+ 258          void lcd1602_set_show_flicker(unsigned char start, unsigned char end, unsigned char y)
+ 259          {
+ 260   1          flickerStart = start;
+ 261   1          flickerEnd = end;
+ 262   1          flickerY = y;
+ 263   1      }
+ 264          
+ 265          void lcd1602_show_string_flicker(unsigned char x,unsigned char y,unsigned char *str)
+ 266          {
+ 267   1          static unsigned int gapTimer = 0; // 间隙计数
+ 268   1          int i;
+ 269   1          
+ 270   1          if(y == flickerY) // 是闪烁y
+ 271   1          {
+ 272   2              if(gapTimer == 1) // 开始 
+ 273   2              {
+ 274   3                  for(i = flickerStart; i <= flickerEnd; i++) // 根据设置范围将设置为空格
+ 275   3                  {
+ 276   4                      str[i] = ' ';
+ 277   4                  }
+ 278   3                  lcd1602_show_string(x, y, str);
+ 279   3              }
+ 280   2              else if(gapTimer == GAP_TIME) // 达到间隙翻转
+ 281   2              {
+ 282   3                  lcd1602_show_string(x, y, str);
+ 283   3              }
+ 284   2              else if(gapTimer == 2 * GAP_TIME) // 翻转间隙结束
+ 285   2              {
+ 286   3                  gapTimer = 0;
+ 287   3              }
+ 288   2              gapTimer++; // 值增加1
+ 289   2          }
+ 290   1          else // 不是闪烁y正常显示
+ 291   1          {
+ 292   2              lcd1602_show_string(x, y, str);
+ 293   2          }
+ 294   1      }
+ 295          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    466    ----
+   CONSTANT SIZE    =   ----    ----
+C51 COMPILER V9.52.0.0   LCD1602                                                           11/24/2025 19:33:16 PAGE 6   
+
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      5       6
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

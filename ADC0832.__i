@@ -1,0 +1,249 @@
+C51 COMPILER V9.52.0.0   MAIN                                                              11/24/2025 19:33:15 PAGE 1   
+
+
+C51 COMPILER V9.52.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE main.c BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\main.lst) TABS(2) OBJE
+                    -CT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include "reg51.h"
+   2          #include "stdio.h"
+   3          #include <stdlib.h>
+   4          #include "delay.h"
+   5          #include "ADC0832.h"
+   6          #include "flash.h"
+   7          #include "gpio_output.h"
+   8          #include "key.h"
+   9          #include "lcd1602.h"
+  10          #include "beep.h"
+  11          
+  12          // 显示buffer
+  13          unsigned char showBuffer[20];
+  14          
+  15          unsigned char adSdValue = 0; // 湿度值
+  16          unsigned char adSdValueArray[3] = {0};
+  17              
+  18          unsigned int setHumidityUp = 70; // 设置湿度上限
+  19          unsigned int setHumidityDown = 20; // 设置湿度下限
+  20          
+  21          unsigned char controlMode = 0; // 控制模式
+  22          unsigned char sbState = 0; // 水泵状态
+  23          
+  24          void Close()
+  25          {
+  26   1          Beep_Control(1); // 关闭报警
+  27   1          GpioOutput_NumberControl(0, 1); // 关闭水泵
+  28   1          sbState = 0; // 水泵关
+  29   1      }
+  30          
+  31          // 主函数
+  32          void main(void)
+  33          {
+  34   1          unsigned char sbWarnFlag = 0; // 警告标志
+  35   1          unsigned char timerValue = 254;
+  36   1          unsigned char setFlag = 0; // 设置标志
+  37   1          unsigned char setIndex = 0; // 设置位置
+  38   1          unsigned char showFlag = 1; // 显示标志 
+  39   1          
+  40   1          lcd1602_init(); // LCD1602初始化
+  41   1          
+  42   1          if(Flash_Init() == 0) // 检测是否存储过
+  43   1          {
+  44   2              setHumidityUp = Flash_ReadUnsignedIntValue(0);
+  45   2              setHumidityDown = Flash_ReadUnsignedIntValue(2);
+  46   2              controlMode = Flash_ReadUnsignedCharValue(4);
+  47   2          }
+  48   1          else
+  49   1          {
+  50   2              Flash_SaveUnsignedIntValue(0, setHumidityUp);
+  51   2              Flash_SaveUnsignedIntValue(2, setHumidityDown);
+  52   2              Flash_SaveUnsignedCharValue(4, controlMode);
+  53   2          }
+  54   1          
+C51 COMPILER V9.52.0.0   MAIN                                                              11/24/2025 19:33:15 PAGE 2   
+
+  55   1      
+  56   1          
+  57   1          while(1)
+  58   1          {
+  59   2              if(setFlag) // 设置
+  60   2              {
+  61   3                  unsigned char key = Key_Scan(1);
+  62   3                  int addNum = 0; // 记录增加还是减小
+  63   3                  if(key == 2) // 加按键
+  64   3                  {
+  65   4                      addNum = 1; // 增加
+  66   4                  }
+  67   3                  else if(key == 3) // 减按键
+  68   3                  {
+  69   4                      addNum = -1; // 减小
+  70   4                  }
+  71   3                  else if(key == 1) // 设置键
+  72   3                  {
+  73   4                      if(++setIndex > 1)
+  74   4                      {
+  75   5                          setFlag = 0; // 设置标志为假
+  76   5                          timerValue = 254;
+  77   5                      }
+  78   4                      while(Key_Scan(1)); // 等待所有按钮松开
+  79   4                  }
+  80   3                  else if(key == 4) // 退出按键
+  81   3                  {
+  82   4                      setFlag = 0; // 设置标志为假
+  83   4                      timerValue = 254;
+  84   4                      while(Key_Scan(1)); // 等待所有按钮松开
+  85   4                  }
+  86   3                  
+  87   3                  if(setIndex == 0) // 设置湿度
+  88   3                  {
+  89   4                      setHumidityUp += addNum;
+  90   4                      if(setHumidityUp > 99)
+  91   4                      {
+  92   5                          setHumidityUp = 99;
+  93   5                      }
+  94   4                      else if(setHumidityUp < 1)
+  95   4                      {
+  96   5                          setHumidityUp = 1;
+  97   5                      } 
+  98   4                      lcd1602_show_string(0, 0, (unsigned char*)" Set HumidityUp ");
+  99   4                      sprintf(showBuffer, "      %02d%%       ", setHumidityUp);
+ 100   4                      if(addNum != 0)
+ 101   4                      {
+ 102   5                          Flash_SaveUnsignedIntValue(0, setHumidityUp);
+ 103   5                      } 
+ 104   4                  }
+ 105   3                  else
+ 106   3                  {
+ 107   4                      setHumidityDown += addNum;
+ 108   4                      if(setHumidityDown > 99)
+ 109   4                      {
+ 110   5                          setHumidityDown = 99;
+ 111   5                      }
+ 112   4                      else if(setHumidityDown < 1)
+ 113   4                      {
+ 114   5                          setHumidityDown = 1;
+ 115   5                      } 
+ 116   4                      lcd1602_show_string(0, 0, (unsigned char*)"Set HumidityDown");
+C51 COMPILER V9.52.0.0   MAIN                                                              11/24/2025 19:33:15 PAGE 3   
+
+ 117   4                      sprintf(showBuffer, "      %02d%%       ", setHumidityDown);
+ 118   4                      if(addNum != 0)
+ 119   4                      {
+ 120   5                          Flash_SaveUnsignedIntValue(2, setHumidityDown);
+ 121   5                      } 
+ 122   4                  }
+ 123   3                  lcd1602_show_string(0, 1, showBuffer);
+ 124   3              }
+ 125   2              else // 运行
+ 126   2              {
+ 127   3                  unsigned char key = Key_Scan(0);
+ 128   3                  if(controlMode == 1 && key == 1) // 自动模式且设置按钮
+ 129   3                  {
+ 130   4                      setFlag = 1; // 设置标志为真
+ 131   4                      setIndex = 0;
+ 132   4                      Close(); 
+ 133   4                      sbWarnFlag = 0; // 警告标志为假   
+ 134   4                      while(Key_Scan(1)); // 等待所有按钮松开 
+ 135   4                      continue; // 是设置就不向下运行
+ 136   4                  }
+ 137   3                  else if(key == 4) // 模式切换
+ 138   3                  {
+ 139   4                      Close();
+ 140   4                      controlMode = !controlMode; // 取反模式
+ 141   4                      Flash_SaveUnsignedCharValue(4, controlMode);
+ 142   4                      timerValue = 254;
+ 143   4                  }
+ 144   3                     
+ 145   3                  if(++timerValue > 60) // 显示
+ 146   3                  {
+ 147   4                      timerValue = 0;
+ 148   4                      if(sbWarnFlag) // 处于警告 取反显示
+ 149   4                      {
+ 150   5                          showFlag = !showFlag; 
+ 151   5                      }
+ 152   4                      adSdValueArray[0] = adSdValueArray[1];
+ 153   4                      adSdValueArray[1] = adSdValueArray[2];
+ 154   4                      adSdValueArray[2] = Get_CHx_AD_Value(0); // 读取湿度值 
+ 155   4                      adSdValueArray[2] = (255 - adSdValueArray[2]) / 256.0 * 100;
+ 156   4                      
+ 157   4                      if(abs(adSdValueArray[0] - adSdValueArray[1]) <= 5 && abs(adSdValueArray[1] - adSdValueArr
+             -ay[2]) <= 5)
+ 158   4                      {
+ 159   5                          adSdValue = adSdValueArray[2];
+ 160   5                      }
+ 161   4                      
+ 162   4                      sprintf(showBuffer, "ZD Humidity:%02d%% ", (int)adSdValue);
+ 163   4                      if(controlMode == 0) // 手动模式
+ 164   4                      {
+ 165   5                          showBuffer[0] = 'S';
+ 166   5                      }
+ 167   4                      if(controlMode && sbState && showFlag == 0) // 不显示
+ 168   4                      {
+ 169   5                          showBuffer[12] = ' ';
+ 170   5                          showBuffer[13] = ' ';
+ 171   5                          showBuffer[14] = ' ';
+ 172   5                      }  
+ 173   4                      lcd1602_show_string(0, 0, showBuffer);                
+ 174   4                      sprintf(showBuffer, "MH:%02d%%    ML:%02d%%", setHumidityUp, setHumidityDown);
+ 175   4                      lcd1602_show_string(0, 1, showBuffer);
+ 176   4                  }
+ 177   3                  
+C51 COMPILER V9.52.0.0   MAIN                                                              11/24/2025 19:33:15 PAGE 4   
+
+ 178   3                  if(controlMode == 0) // 手动模式
+ 179   3                  {
+ 180   4                      sbWarnFlag = 0; // 警告标志为假   
+ 181   4                      if(key == 2) // 
+ 182   4                      {
+ 183   5                          sbState = !sbState;
+ 184   5                          GpioOutput_ToggleControl(0); // 切换水泵状态
+ 185   5                          timerValue = 254;
+ 186   5                      }
+ 187   4                  }
+ 188   3                  else // 自动模式
+ 189   3                  {
+ 190   4                      // 检测湿度
+ 191   4                      if(adSdValue < setHumidityDown) // 湿度小于设置湿度 开启水泵
+ 192   4                      {
+ 193   5                          sbState = 1; // 水泵开
+ 194   5                          GpioOutput_NumberControl(0, 0); // 开启水泵
+ 195   5                          sbWarnFlag = 1; // 警告标志为真
+ 196   5                      }
+ 197   4                      else if(adSdValue > setHumidityUp) // 湿度大于设置湿度 关闭水泵
+ 198   4                      {
+ 199   5                          sbState = 0; // 水泵关
+ 200   5                          GpioOutput_NumberControl(0, 1); // 关闭水泵
+ 201   5                          sbWarnFlag = 0; // 警告标志为假
+ 202   5                      }
+ 203   4                  }
+ 204   3              }
+ 205   2              
+ 206   2              // 警告判断
+ 207   2              if(sbWarnFlag)
+ 208   2              {
+ 209   3                  Beep_GapControl();
+ 210   3              }
+ 211   2              else
+ 212   2              {
+ 213   3                  Beep_Control(1);
+ 214   3              }
+ 215   2              Delay_Ms(10);
+ 216   2          }
+ 217   1      }
+ 218          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    820    ----
+   CONSTANT SIZE    =     97    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     30       8
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

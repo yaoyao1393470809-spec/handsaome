@@ -1,0 +1,6 @@
+#ifndef __ADC0832_H__
+#define __ADC0832_H__
+
+unsigned char Get_CHx_AD_Value(unsigned char CH);
+
+#endif

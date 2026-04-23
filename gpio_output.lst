@@ -1,0 +1,141 @@
+C51 COMPILER V9.52.0.0   EEPROM                                                            11/24/2025 19:33:15 PAGE 1   
+
+
+C51 COMPILER V9.52.0.0, COMPILATION OF MODULE EEPROM
+OBJECT MODULE PLACED IN .\Objects\eeprom.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE eeprom.c BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\eeprom.lst) TABS(2) 
+                    -OBJECT(.\Objects\eeprom.obj)
+
+line level    source
+
+   1          #include "eeprom.h"
+   2          #include "reg51.h"
+   3          #include "intrins.h"
+   4          
+   5          /*Declare SFR associated with the IAP */
+   6          sfr IAP_DATA    =   0xE2;           //Flash data register
+   7          sfr IAP_ADDRH   =   0xE3;           //Flash address HIGH
+   8          sfr IAP_ADDRL   =   0xE4;           //Flash address LOW
+   9          sfr IAP_CMD     =   0xE5;           //Flash command register
+  10          sfr IAP_TRIG    =   0xE6;           //Flash command trigger
+  11          sfr IAP_CONTR   =   0xE7;           //Flash control register
+  12          
+  13          /*Define ISP/IAP/EEPROM command*/
+  14          #define CMD_IDLE    0               //Stand-By
+  15          #define CMD_READ    1               //unsigned char-Read
+  16          #define CMD_PROGRAM 2               //unsigned char-Program
+  17          #define CMD_ERASE   3               //Sector-Erase
+  18          
+  19          /*Define ISP/IAP/EEPROM operation const for IAP_CONTR*/
+  20          //#define ENABLE_IAP 0x80           //if SYSCLK<40MHz
+  21          #define ENABLE_IAP   0x81           //if SYSCLK<20MHz
+  22          //#define ENABLE_IAP x82            //if SYSCLK<10MHz
+  23          //#define ENABLE_IAP 0x83           //if SYSCLK<5MHz
+  24          
+  25          //Start address for STC89C58xx EEPROM
+  26          #define IAP_ADDRESS 0x08000
+  27          
+  28          /*----------------------------
+  29          Software delay function
+  30          ----------------------------*/
+  31          static void Delay(unsigned char n)
+  32          {
+  33   1          unsigned int x;
+  34   1      
+  35   1          while (n--)
+  36   1          {
+  37   2              x = 0;
+  38   2              while (++x);
+  39   2          }
+  40   1      }
+  41          
+  42          /*----------------------------
+  43          Disable ISP/IAP/EEPROM function
+  44          Make MCU in a safe state
+  45          ----------------------------*/
+  46          void IapIdle()
+  47          {
+  48   1          IAP_CONTR = 0;                  //Close IAP function
+  49   1          IAP_CMD = 0;                    //Clear command to standby
+  50   1          IAP_TRIG = 0;                   //Clear trigger register
+  51   1          IAP_ADDRH = 0x80;               //Data ptr point to non-EEPROM area
+  52   1          IAP_ADDRL = 0;                  //Clear IAP address to prevent misuse
+  53   1      }
+  54          
+C51 COMPILER V9.52.0.0   EEPROM                                                            11/24/2025 19:33:15 PAGE 2   
+
+  55          /*----------------------------
+  56          Read one unsigned char from ISP/IAP/EEPROM area
+  57          Input: addr (ISP/IAP/EEPROM address)
+  58          Output:Flash data
+  59          ----------------------------*/
+  60          unsigned char IapReadByte(unsigned int addr)
+  61          {
+  62   1          unsigned char dat;                       //Data buffer
+  63   1      
+  64   1          IAP_CONTR = ENABLE_IAP;         //Open IAP function, and set wait time
+  65   1          IAP_CMD = CMD_READ;             //Set ISP/IAP/EEPROM READ command
+  66   1          IAP_ADDRL = addr;               //Set ISP/IAP/EEPROM address low
+  67   1          IAP_ADDRH = addr >> 8;          //Set ISP/IAP/EEPROM address high
+  68   1          IAP_TRIG = 0x46;                //Send trigger command1 (0x46)
+  69   1          IAP_TRIG = 0xb9;                //Send trigger command2 (0xb9)
+  70   1          _nop_();                        //MCU will hold here until ISP/IAP/EEPROM operation complete
+  71   1          dat = IAP_DATA;                 //Read ISP/IAP/EEPROM data
+  72   1          IapIdle();                      //Close ISP/IAP/EEPROM function
+  73   1      
+  74   1          return dat;                     //Return Flash data
+  75   1      }
+  76          
+  77          /*----------------------------
+  78          Program one unsigned char to ISP/IAP/EEPROM area
+  79          Input: addr (ISP/IAP/EEPROM address)
+  80                 dat (ISP/IAP/EEPROM data)
+  81          Output:-
+  82          ----------------------------*/
+  83          void IapProgramByte(unsigned int addr, unsigned char dat)
+  84          {
+  85   1          IAP_CONTR = ENABLE_IAP;         //Open IAP function, and set wait time
+  86   1          IAP_CMD = CMD_PROGRAM;          //Set ISP/IAP/EEPROM PROGRAM command
+  87   1          IAP_ADDRL = addr;               //Set ISP/IAP/EEPROM address low
+  88   1          IAP_ADDRH = addr >> 8;          //Set ISP/IAP/EEPROM address high
+  89   1          IAP_DATA = dat;                 //Write ISP/IAP/EEPROM data
+  90   1          IAP_TRIG = 0x46;                //Send trigger command1 (0x46)
+  91   1          IAP_TRIG = 0xb9;                //Send trigger command2 (0xb9)
+  92   1          _nop_();                        //MCU will hold here until ISP/IAP/EEPROM operation complete
+  93   1          IapIdle();
+  94   1      }
+  95          
+  96          /*----------------------------
+  97          Erase one sector area
+  98          Input: addr (ISP/IAP/EEPROM address)
+  99          Output:-
+ 100          ----------------------------*/
+ 101          void IapEraseSector(unsigned int addr)
+ 102          {
+ 103   1          IAP_CONTR = ENABLE_IAP;         //Open IAP function, and set wait time
+ 104   1          IAP_CMD = CMD_ERASE;            //Set ISP/IAP/EEPROM ERASE command
+ 105   1          IAP_ADDRL = addr;               //Set ISP/IAP/EEPROM address low
+ 106   1          IAP_ADDRH = addr >> 8;          //Set ISP/IAP/EEPROM address high
+ 107   1          IAP_TRIG = 0x46;                //Send trigger command1 (0x46)
+ 108   1          IAP_TRIG = 0xb9;                //Send trigger command2 (0xb9)
+ 109   1          _nop_();                        //MCU will hold here until ISP/IAP/EEPROM operation complete
+ 110   1          IapIdle();
+ 111   1      }
+ 112          
+ 113          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+C51 COMPILER V9.52.0.0   EEPROM                                                            11/24/2025 19:33:15 PAGE 3   
+
+   CODE SIZE        =     98    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

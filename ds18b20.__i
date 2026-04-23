@@ -1,0 +1,97 @@
+; .\Objects\delay.SRC generated from: delay.c
+; COMPILER INVOKED BY:
+;        C:\Keil_v5\C51\BIN\C51.EXE delay.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\delay.lst) SRC(.\Objects\delay.SRC)
+
+
+NAME	DELAY
+
+?PR?_Delay_Us?DELAY  SEGMENT CODE 
+?PR?_Delay_Ms?DELAY  SEGMENT CODE 
+	EXTRN	CODE (?C?IMUL)
+	PUBLIC	_Delay_Ms
+	PUBLIC	_Delay_Us
+; #include "delay.h"
+; 
+; 
+; // 系统时钟 单位M 
+; #define FOSC 1
+; 
+; 
+; // 软件延时微秒
+; void Delay_Us(unsigned int us)
+
+	RSEG  ?PR?_Delay_Us?DELAY
+_Delay_Us:
+	USING	0
+			; SOURCE LINE # 9
+;---- Variable 'us?040' assigned to Register 'R6/R7' ----
+; {
+			; SOURCE LINE # 10
+;     us *= FOSC;
+			; SOURCE LINE # 11
+	MOV  	R4,#00H
+	MOV  	R5,#01H
+	LCALL	?C?IMUL
+?C0001:
+;     while(us--); // 循环递减
+			; SOURCE LINE # 12
+	MOV  	A,R7
+	DEC  	R7
+	MOV  	R4,AR6
+	JNZ  	?C0011
+	DEC  	R6
+?C0011:
+	ORL  	A,R4
+	JNZ  	?C0001
+; }
+			; SOURCE LINE # 13
+	RET  	
+; END OF _Delay_Us
+
+; 
+; // 软件延时毫秒
+; void Delay_Ms(unsigned int ms)
+
+	RSEG  ?PR?_Delay_Ms?DELAY
+_Delay_Ms:
+	USING	0
+			; SOURCE LINE # 16
+;---- Variable 'ms?141' assigned to Register 'R6/R7' ----
+; {
+			; SOURCE LINE # 17
+;     unsigned int j; // 声明变量
+;     for(; ms; ms--) // 循环延时
+			; SOURCE LINE # 19
+?C0004:
+	MOV  	A,R7
+	ORL  	A,R6
+	JZ   	?C0010
+;         for(j = 0; j < 110 * FOSC; j++);
+			; SOURCE LINE # 20
+;---- Variable 'j?142' assigned to Register 'R4/R5' ----
+	CLR  	A
+	MOV  	R5,A
+	MOV  	R4,A
+?C0007:
+	INC  	R5
+	CJNE 	R5,#00H,?C0012
+	INC  	R4
+?C0012:
+	MOV  	A,R5
+	XRL  	A,#06EH
+	ORL  	A,R4
+	JNZ  	?C0007
+?C0006:
+	MOV  	A,R7
+	DEC  	R7
+	JNZ  	?C0004
+	DEC  	R6
+?C0013:
+	SJMP 	?C0004
+; }
+			; SOURCE LINE # 21
+?C0010:
+	RET  	
+; END OF _Delay_Ms
+
+	END

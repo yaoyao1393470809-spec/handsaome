@@ -1,0 +1,81 @@
+C51 COMPILER V9.52.0.0   KEY                                                               11/24/2025 19:33:16 PAGE 1   
+
+
+C51 COMPILER V9.52.0.0, COMPILATION OF MODULE KEY
+OBJECT MODULE PLACED IN .\Objects\key.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE key.c BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\key.lst) TABS(2) OBJECT
+                    -(.\Objects\key.obj)
+
+line level    source
+
+   1          #include "key.h"
+   2          #include "reg51.h"
+   3          #include "delay.h"
+   4          
+   5          // 按钮位定义
+   6          sbit KEY1 = P1^0;
+   7          sbit KEY2 = P1^1;
+   8          sbit KEY3 = P1^2;
+   9          sbit KEY4 = P1^3;
+  10          
+  11          /**
+  12            * @brief  按键扫描
+  13            * @param  mode:0 / 1  
+  14            * @retval unsigned char 返回按下的按钮 0为未按下
+  15            */
+  16          unsigned char Key_Scan(bit mode)
+  17          {
+  18   1          static unsigned char keyUpFlag = 1; // 按钮松开标志
+  19   1          
+  20   1          if (mode) // 支持连按
+  21   1          {
+  22   2              keyUpFlag = 1;
+  23   2          } 
+  24   1          
+  25   1        if(keyUpFlag == 1 && (KEY1 == 0 || KEY2 == 0 || KEY3 == 0 || KEY4 == 0))//任意按键按下
+  26   1        {
+  27   2          Delay_Ms(10);// 消抖
+  28   2              
+  29   2          keyUpFlag = 0; // 按钮按下
+  30   2              
+  31   2              // 判断按下按钮
+  32   2          if(KEY1 == 0)
+  33   2              {
+  34   3            return 1;
+  35   3              }
+  36   2          else if(KEY2 == 0)
+  37   2              {
+  38   3            return 2;
+  39   3              }
+  40   2          else if(KEY3 == 0)
+  41   2              {
+  42   3            return 3;
+  43   3              }
+  44   2          else if(KEY4 == 0)
+  45   2              {
+  46   3            return 4; 
+  47   3              }
+  48   2        }
+  49   1        else if(KEY1 == 1 && KEY2 == 1 && KEY3 == 1 && KEY4 == 1) //无按键按下
+  50   1        {
+  51   2          keyUpFlag = 1; // 按钮松开    
+  52   2        }
+  53   1        return 0;
+  54   1      }
+C51 COMPILER V9.52.0.0   KEY                                                               11/24/2025 19:33:16 PAGE 2   
+
+  55          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     76    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      1    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----       1
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

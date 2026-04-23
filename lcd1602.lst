@@ -1,0 +1,84 @@
+C51 COMPILER V9.52.0.0   GPIO_OUTPUT                                                       11/24/2025 19:33:16 PAGE 1   
+
+
+C51 COMPILER V9.52.0.0, COMPILATION OF MODULE GPIO_OUTPUT
+OBJECT MODULE PLACED IN .\Objects\gpio_output.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE gpio_output.c BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\gpio_output.lst
+                    -) TABS(2) OBJECT(.\Objects\gpio_output.obj)
+
+line level    source
+
+   1          #include "gpio_output.h"
+   2          #include "reg51.h"
+   3          #include "delay.h"
+   4          
+   5          // 间隙时间
+   6          #define GAP_TIME 4
+   7          
+   8          /* 引脚 定义 */
+   9          sbit GpioOutput1 = P3^3; // 水泵
+  10          
+  11          /**
+  12            * @brief  GpioOutput 控制 按二进制控制 如 0x0001 就是第一个GPIO 控制 0x0003 就是第一个和第二个灯一起控制
+  13            * @param  gpioOutputBit 位控制 最多16位
+  14            * @param  gpioOutputState 状态
+  15            * @retval void
+  16            */
+  17          void GpioOutput_Control(unsigned short gpioOutputBit, unsigned char gpioOutputState)
+  18          {
+  19   1          // 控制GpioOutput1
+  20   1          if(gpioOutputBit & 0x0001) 
+  21   1          {
+  22   2              if(gpioOutputState)
+  23   2              {
+  24   3                  GpioOutput1 = 1;
+  25   3              }
+  26   2              else
+  27   2              {
+  28   3                  GpioOutput1 = 0;
+  29   3              }  
+  30   2          }
+  31   1      }
+  32          
+  33          /**
+  34            * @brief  GpioOutput 切换指定的引脚
+  35            * @param  num 第几位Gpio态
+  36            * @retval void
+  37            */
+  38          void GpioOutput_ToggleControl(unsigned short num)
+  39          {
+  40   1          switch(num)
+  41   1          {
+  42   2              case 0:
+  43   2                  GpioOutput1 = !GpioOutput1;
+  44   2              break;
+  45   2          }
+  46   1      }
+  47          
+  48          /**
+  49            * @brief  GpioOutput 控制 数字控制 
+  50            * @param  num 第几位Gpio
+  51            * @param  gpioOutputState 状态
+  52            * @retval void
+  53            */
+  54          void GpioOutput_NumberControl(unsigned short num, unsigned char gpioOutputState)
+C51 COMPILER V9.52.0.0   GPIO_OUTPUT                                                       11/24/2025 19:33:16 PAGE 2   
+
+  55          {
+  56   1          GpioOutput_Control(0x0001 << num, gpioOutputState);
+  57   1      }
+  58          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     42    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
